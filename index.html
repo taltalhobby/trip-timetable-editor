@@ -1,0 +1,2546 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>旅程表メーカー</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Inter:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/drag-drop-touch@1.3.1/DragDropTouch.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js"></script>
+    <style>
+        :root {
+            --bg-primary: #f5f6fa;
+            --bg-secondary: #eceef5;
+            --bg-card: #ffffff;
+            --bg-card-hover: #f0f1f8;
+            --bg-input: #f7f8fc;
+            --border: #dde0ec;
+            --border-focus: #6366f1;
+            --text-primary: #1a1d2e;
+            --text-secondary: #5a5f7a;
+            --text-muted: #9499b3;
+            --accent: #6366f1;
+            --accent-hover: #818cf8;
+            --accent-glow: rgba(99, 102, 241, 0.15);
+            --green: #10b981;
+            --green-bg: rgba(16, 185, 129, 0.1);
+            --amber: #f59e0b;
+            --amber-bg: rgba(245, 158, 11, 0.1);
+            --red: #ef4444;
+            --red-bg: rgba(239, 68, 68, 0.1);
+            --blue: #3b82f6;
+            --blue-bg: rgba(59, 130, 246, 0.1);
+            --pink: #ec4899;
+            --pink-bg: rgba(236, 72, 153, 0.1);
+            --orange: #f97316;
+            --orange-bg: rgba(249, 115, 22, 0.1);
+            --radius: 10px;
+            --radius-sm: 6px;
+            --radius-lg: 16px;
+            --shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 8px 30px rgba(0, 0, 0, 0.1);
+            --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            --font-main: 'Noto Sans JP', 'Inter', sans-serif;
+        }
+
+        html.dark {
+            --bg-primary: #0f1117;
+            --bg-secondary: #181b25;
+            --bg-card: #1e2130;
+            --bg-card-hover: #252840;
+            --bg-input: #14161f;
+            --border: #2a2d3e;
+            --text-primary: #e8eaf0;
+            --text-secondary: #9ca0b0;
+            --text-muted: #5f6378;
+            --accent-glow: rgba(99, 102, 241, 0.25);
+            --green: #34d399;
+            --green-bg: rgba(52, 211, 153, 0.12);
+            --amber: #fbbf24;
+            --amber-bg: rgba(251, 191, 36, 0.12);
+            --red: #f87171;
+            --red-bg: rgba(248, 113, 113, 0.12);
+            --blue: #60a5fa;
+            --blue-bg: rgba(96, 165, 250, 0.12);
+            --pink: #f472b6;
+            --pink-bg: rgba(244, 114, 182, 0.12);
+            --orange: #fb923c;
+            --orange-bg: rgba(251, 146, 60, 0.12);
+            --shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
+            --shadow-lg: 0 8px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        html {
+            font-size: 14px
+        }
+
+        body {
+            font-family: var(--font-main);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.6;
+            overflow-x: hidden
+        }
+
+        ::selection {
+            background: var(--accent);
+            color: #fff
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 3px
+        }
+
+        button {
+            cursor: pointer;
+            font-family: inherit;
+            border: none;
+            background: none;
+            color: inherit
+        }
+
+        input,
+        select,
+        textarea {
+            font-family: inherit;
+            color: inherit
+        }
+
+        .app-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px
+        }
+
+        /* Header */
+        .app-header {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 20px 24px;
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: var(--shadow)
+        }
+
+        .app-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent), var(--pink), var(--amber))
+        }
+
+        .header-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap
+        }
+
+        .app-logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1.3rem;
+            font-weight: 700
+        }
+
+        .app-logo .material-icons-round {
+            font-size: 26px;
+            color: var(--accent)
+        }
+
+        .trip-title-input {
+            flex: 1;
+            min-width: 180px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 8px 14px;
+            font-size: 1.05rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            transition: border-color var(--transition)
+        }
+
+        .trip-title-input:focus {
+            outline: none;
+            border-color: var(--border-focus);
+            box-shadow: 0 0 0 3px var(--accent-glow)
+        }
+
+        .trip-title-input::placeholder {
+            color: var(--text-muted)
+        }
+
+        .header-actions {
+            display: none;
+        }
+
+        /* Floating Action Button Menu */
+        .fab-container {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: row !important;
+            align-items: center !important;
+            justify-content: flex-end;
+            gap: 16px;
+        }
+
+        .fab-home-btn {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: var(--bg-card);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            transition: all var(--transition);
+        }
+
+        .fab-home-btn:hover {
+            background: var(--bg-hover);
+            transform: translateY(-2px);
+        }
+
+        .fab-btn {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+            transition: all var(--transition);
+            position: relative;
+            z-index: 2;
+        }
+
+        .fab-btn:hover {
+            background: var(--accent-hover);
+            transform: scale(1.05);
+        }
+
+        .fab-btn .material-icons-round {
+            font-size: 28px;
+            transition: transform 0.3s ease;
+        }
+
+        .fab-container.open .fab-btn .material-icons-round {
+            transform: rotate(90deg);
+        }
+
+        .fab-menu {
+            position: absolute;
+            bottom: 64px;
+            right: 0;
+            display: none;
+            flex-direction: column;
+            gap: 4px;
+            padding: 8px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+            min-width: 160px;
+        }
+
+        .fab-menu-wrapper {
+            display: flex;
+            align-items: center;
+        }
+
+        .fab-container.open .fab-menu {
+            display: flex;
+        }
+
+        .fab-menu-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            border-radius: var(--radius-sm);
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            transition: all var(--transition);
+            white-space: nowrap;
+        }
+
+        .fab-menu-item:hover {
+            background: var(--bg-hover);
+        }
+
+        .fab-menu-item .material-icons-round {
+            font-size: 20px;
+            color: var(--text-muted);
+        }
+
+        .fab-menu-item.danger {
+            color: var(--red);
+        }
+
+        .fab-menu-item.danger .material-icons-round {
+            color: var(--red);
+        }
+
+        .fab-menu-divider {
+            height: 1px;
+            background: var(--border);
+            margin: 2px 0;
+        }
+
+        /* Autosave Spinner */
+        .autosave-indicator {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 14px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            opacity: 0;
+            transform: translateY(10px);
+            transition: opacity 0.3s, transform 0.3s;
+            pointer-events: none;
+            z-index: 999;
+        }
+
+        .autosave-indicator.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .autosave-spinner {
+            width: 16px;
+            height: 16px;
+            border: 2px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg)
+            }
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 7px 14px;
+            border-radius: var(--radius-sm);
+            font-size: 0.82rem;
+            font-weight: 500;
+            transition: all var(--transition);
+            white-space: nowrap
+        }
+
+        .btn .material-icons-round {
+            font-size: 17px
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #fff
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px var(--accent-glow)
+        }
+
+        .btn-secondary {
+            background: var(--bg-card);
+            border: 1px solid var(--border)
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--text-muted)
+        }
+
+        .btn-danger {
+            background: var(--red-bg);
+            color: var(--red)
+        }
+
+        .btn-danger:hover {
+            background: rgba(239, 68, 68, 0.18)
+        }
+
+        .btn-icon {
+            width: 34px;
+            height: 34px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: var(--radius-sm);
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            transition: all var(--transition)
+        }
+
+        .btn-icon:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--text-muted)
+        }
+
+        .btn-icon .material-icons-round {
+            font-size: 17px
+        }
+
+        /* Day Tabs */
+        .day-tabs {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            margin-bottom: 14px;
+            overflow-x: auto;
+            padding-bottom: 3px
+        }
+
+        .day-tab {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            padding: 9px 16px;
+            border-radius: var(--radius) var(--radius) 0 0;
+            font-size: 0.88rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-bottom: none;
+            transition: all var(--transition);
+            position: relative
+        }
+
+        .day-tab:hover {
+            color: var(--text-primary);
+            background: var(--bg-card)
+        }
+
+        .day-tab.active {
+            color: var(--text-primary);
+            background: var(--bg-card)
+        }
+
+        .day-tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -1px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: var(--accent)
+        }
+
+        .day-tab .tab-close {
+            display: none;
+            color: var(--text-muted);
+            margin-left: 3px;
+            padding: 2px;
+            border-radius: 50%;
+            line-height: 1
+        }
+
+        .day-tab .tab-close .material-icons-round {
+            font-size: 14px
+        }
+
+        .day-tab:hover .tab-close {
+            display: inline-flex
+        }
+
+        .day-tab .tab-close:hover {
+            color: var(--red);
+            background: var(--red-bg)
+        }
+
+        .add-day-btn {
+            padding: 9px 12px;
+            border-radius: var(--radius) var(--radius) 0 0;
+            color: var(--text-muted);
+            border: 1px dashed var(--border);
+            border-bottom: none;
+            transition: all var(--transition)
+        }
+
+        .add-day-btn:hover {
+            color: var(--accent);
+            border-color: var(--accent)
+        }
+
+        /* Main */
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 280px;
+            gap: 18px;
+            align-items: start
+        }
+
+        @media(max-width:960px) {
+            .main-content {
+                grid-template-columns: 1fr
+            }
+        }
+
+        /* Panel */
+        .itinerary-panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: var(--shadow)
+        }
+
+        .panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border);
+            gap: 10px
+        }
+
+        .panel-header-left {
+            display: flex;
+            align-items: center;
+            gap: 10px
+        }
+
+        .panel-header h2 {
+            font-size: 0.95rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 7px
+        }
+
+        .panel-header h2 .material-icons-round {
+            color: var(--accent);
+            font-size: 19px
+        }
+
+        .day-date-input {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 5px 9px;
+            font-size: 0.83rem;
+            color: var(--text-primary);
+            transition: border-color var(--transition)
+        }
+
+        .day-date-input:focus {
+            outline: none;
+            border-color: var(--border-focus)
+        }
+
+        .plan-toggle {
+            display: flex;
+            background: var(--bg-input);
+            border-radius: var(--radius-sm);
+            padding: 2px;
+            border: 1px solid var(--border)
+        }
+
+        .plan-toggle-btn {
+            padding: 4px 13px;
+            border-radius: 4px;
+            font-size: 0.78rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            transition: all var(--transition)
+        }
+
+        .plan-toggle-btn.active {
+            background: var(--accent);
+            color: #fff
+        }
+
+        .plan-toggle-btn:not(.active):hover {
+            color: var(--text-primary)
+        }
+
+        /* Table */
+        .itinerary-table-wrap {
+            overflow-x: auto;
+            position: relative
+        }
+
+        .itinerary-table {
+            width: 100%;
+            border-collapse: collapse
+        }
+
+        .itinerary-table thead th {
+            padding: 8px 10px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            text-align: left;
+            white-space: nowrap;
+            position: sticky;
+            top: 0;
+            z-index: 1
+        }
+
+        /* ===== Timeline UI ===== */
+        .itinerary-timeline-wrap {
+            padding: 20px;
+            background: var(--bg-card);
+            border-bottom-left-radius: var(--radius-lg);
+            border-bottom-right-radius: var(--radius-lg);
+            position: relative;
+        }
+
+        .timeline {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+            position: relative;
+        }
+
+        .tl-station,
+        .tl-transit {
+            display: flex;
+            align-items: stretch;
+            position: relative;
+            padding: 4px 0;
+        }
+
+        .tl-station {
+            min-height: 50px;
+            border-radius: 6px;
+            transition: background var(--transition);
+            background: #f3f4f6;
+        }
+
+        .tl-station:hover {
+            background: var(--bg-card-hover);
+        }
+
+        .tl-station.dragging {
+            opacity: 0.4;
+            background: var(--accent-glow);
+        }
+
+        .tl-station.drag-over {
+            border-top: 2px solid var(--accent);
+        }
+
+        .tl-transit {
+            min-height: 80px;
+        }
+
+        /* 1. Time Column */
+        .tl-time {
+            width: 80px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: flex-end;
+            padding-right: 16px;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .time-row {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 4px;
+            width: 100%;
+        }
+
+        .t-val {
+            flex: 1;
+        }
+
+        .t-lbl {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            width: 14px;
+        }
+
+        .time-input {
+            width: 100%;
+            text-align: right;
+            padding: 2px 4px;
+            background: transparent;
+            border: 1px solid transparent;
+            border-radius: 4px;
+            color: var(--text-primary);
+            font-family: monospace;
+            font-size: 0.9rem;
+            transition: all var(--transition);
+        }
+
+        .time-input:focus {
+            background: var(--bg-input);
+            border-color: var(--border-focus);
+            outline: none;
+        }
+
+        .duration-display {
+            text-align: right;
+            padding-right: 4px;
+            margin-top: auto;
+            margin-bottom: auto;
+            display: flex;
+            flex-direction: column;
+            /* change to 2 lines */
+            align-items: flex-end;
+            gap: 1px;
+            color: var(--text-primary);
+        }
+
+        .dur-row {
+            display: flex;
+            align-items: baseline;
+            justify-content: flex-end;
+        }
+
+        .dur-hidden {
+            visibility: hidden;
+            width: 0;
+            padding: 0;
+            margin: 0;
+        }
+
+        .dur-val {
+            font-size: 1.1rem;
+            font-weight: 500;
+        }
+
+        .dur-unit {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-left: 2px;
+            margin-right: 2px;
+        }
+
+        /* 2. Node Column (The line and circles) */
+        .tl-node {
+            width: 30px;
+            flex-shrink: 0;
+            display: flex;
+            justify-content: center;
+            position: relative;
+        }
+
+        .node-circle {
+            width: 14px;
+            height: 14px;
+            border: 3px solid #3a3a42;
+            background: var(--bg-card);
+            border-radius: 50%;
+            z-index: 2;
+            align-self: center;
+        }
+
+        .tl-transit .tl-node .line {
+            position: absolute;
+            top: -20px;
+            bottom: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 4px;
+            background: #5bc0eb;
+            z-index: 1;
+        }
+
+        /* Train: continuous blue line + centered crossties */
+        .line-train {
+            background: #5bc0eb !important;
+        }
+
+        .line-train::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 14px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='15'%3E%3Crect x='0' y='6' width='14' height='3' fill='%235bc0eb'/%3E%3C/svg%3E");
+            background-repeat: repeat-y;
+            background-size: 14px 15px;
+            background-position: center;
+            z-index: 0;
+        }
+
+        /* Bus & Car: simple solid line */
+        .line-bus,
+        .line-car {
+            background: #5bc0eb !important;
+        }
+
+        /* Plane: arrow feather chain */
+        .line-plane {
+            background: transparent !important;
+        }
+
+        .line-plane::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 8px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='14'%3E%3Cpath d='M1,0 L7,0 L7,7 L4,13 L1,7 Z' fill='%235bc0eb'/%3E%3C/svg%3E");
+            background-repeat: repeat-y;
+            background-size: 8px 14px;
+            background-position: center;
+        }
+
+        /* Ship: simple wavy line */
+        .line-ship {
+            background: transparent !important;
+        }
+
+        .line-ship::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 10px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='16'%3E%3Cpath d='M5,0 Q10,4 5,8 Q0,12 5,16' fill='none' stroke='%235bc0eb' stroke-width='3'/%3E%3C/svg%3E");
+            background-repeat: repeat-y;
+            background-size: 10px 16px;
+        }
+
+        /* Walk: gray dotted line */
+        .line-walk {
+            background: transparent !important;
+            border-left: 3px dotted #b0b5c0 !important;
+            width: 0 !important;
+        }
+
+        /* Transport Type Selector */
+        .tt-selector {
+            position: relative;
+        }
+
+        .tt-current {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 4px;
+            transition: all var(--transition);
+            display: flex;
+            align-items: center;
+        }
+
+        .tt-current:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+        }
+
+        .tt-current .material-icons-round {
+            font-size: 20px;
+        }
+
+        .tt-dropdown {
+            display: none;
+            position: absolute;
+            top: 100%;
+            left: 0;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 4px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+            z-index: 100;
+            gap: 2px;
+            flex-wrap: wrap;
+            width: 140px;
+        }
+
+        .tt-selector:hover .tt-dropdown,
+        .tt-selector:focus-within .tt-dropdown {
+            display: flex;
+        }
+
+        .tt-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 6px;
+            transition: all var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .tt-btn:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+        }
+
+        .tt-btn.active {
+            background: var(--accent-glow);
+            color: var(--accent);
+        }
+
+        .tt-btn .material-icons-round {
+            font-size: 20px;
+        }
+
+        /* 3. Content Column */
+        .tl-content {
+            flex: 1;
+            padding-left: 16px;
+            display: grid;
+            grid-template-columns: 1fr 260px 56px;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .station-header {
+            display: contents;
+        }
+
+        .place-input {
+            flex: 1;
+            font-size: 1.1rem;
+            font-weight: 600;
+            padding: 6px 8px;
+            background: transparent;
+            border: 1px solid transparent;
+            border-radius: 4px;
+            color: var(--text-primary);
+            transition: all var(--transition);
+        }
+
+        .place-input:focus {
+            background: var(--bg-input);
+            border-color: var(--border-focus);
+            outline: none;
+        }
+
+        .row-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            opacity: 0;
+            transition: opacity var(--transition);
+        }
+
+        .tl-station:hover .row-actions {
+            opacity: 1;
+        }
+
+        .drag-handle {
+            cursor: grab;
+            color: var(--text-muted);
+            padding: 4px;
+        }
+
+        .drag-handle:hover {
+            color: var(--text-primary);
+        }
+
+        .row-action-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 4px;
+            transition: all var(--transition);
+        }
+
+        .row-action-btn:hover {
+            background: var(--red-bg);
+            color: var(--red);
+        }
+
+        /* Transit Details */
+
+        .transit-left {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .transit-main {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .transit-left .memo-input {
+            margin-left: 26px;
+            font-size: 0.85rem;
+            padding: 3px 8px;
+            background: transparent;
+            border: 1px solid transparent;
+            border-radius: 4px;
+            color: var(--text-secondary);
+            transition: all var(--transition);
+        }
+
+        .transit-left .memo-input:focus {
+            background: var(--bg-input);
+            border-color: var(--border-focus);
+            outline: none;
+        }
+
+        .transit-icon {
+            color: var(--text-muted);
+            font-size: 18px;
+        }
+
+        .transport-input {
+            flex: 1;
+            font-size: 0.95rem;
+            padding: 4px 8px;
+            background: transparent;
+            border: 1px solid transparent;
+            border-radius: 4px;
+            color: var(--text-primary);
+            transition: all var(--transition);
+        }
+
+        .transit-details {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            align-items: flex-end;
+        }
+
+        .transit-cost-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .cost-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        .category-select {
+            padding: 4px 6px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            color: var(--text-primary);
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+
+        .spot-cost-wrap {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            justify-content: flex-end;
+        }
+
+        .cost-wrap {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 0 8px;
+            height: 28px;
+            width: 120px;
+            flex-shrink: 0;
+        }
+
+        .cost-wrap .currency {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        .cost-input {
+            width: 80px;
+            text-align: right;
+            padding: 4px 0;
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-size: 0.85rem;
+            outline: none;
+        }
+
+        .cost-input::-webkit-inner-spin-button,
+        .cost-input::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+        }
+
+        .memo-input {
+            flex: 1;
+            min-width: 150px;
+            padding: 4px 8px;
+            background: transparent;
+            border: 1px dashed var(--border);
+            border-radius: 4px;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            transition: all var(--transition);
+        }
+
+        .memo-input:focus,
+        .memo-input:not(:placeholder-shown) {
+            border-style: solid;
+            color: var(--text-primary);
+        }
+
+        .cell-input:focus {
+            background: var(--bg-input);
+            border-color: var(--border-focus);
+            outline: none;
+        }
+
+        /* Floating row insert indicator */
+        .insert-indicator {
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: var(--accent);
+            pointer-events: none;
+            z-index: 10;
+            opacity: 0;
+            transition: opacity 0.12s
+        }
+
+        .insert-indicator.visible {
+            opacity: 1
+        }
+
+        .insert-indicator-btn {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: var(--accent);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            pointer-events: auto;
+            box-shadow: 0 2px 8px var(--accent-glow);
+            border: none;
+            padding: 0;
+            z-index: 11
+        }
+
+        .insert-indicator-btn:hover {
+            background: var(--accent-hover);
+            transform: translateY(-50%) scale(1.1)
+        }
+
+        .insert-indicator-btn .material-icons-round {
+            font-size: 14px
+        }
+
+        /* Time sub-labels */
+        .time-label {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            margin-bottom: 1px
+        }
+
+        /* Summary */
+        .summary-panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            position: sticky;
+            top: 20px;
+            box-shadow: var(--shadow)
+        }
+
+        .summary-header {
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-weight: 600
+        }
+
+        .summary-header .material-icons-round {
+            color: var(--green);
+            font-size: 19px
+        }
+
+        .summary-body {
+            padding: 14px 18px
+        }
+
+        .summary-section {
+            margin-bottom: 14px
+        }
+
+        .summary-section:last-child {
+            margin-bottom: 0
+        }
+
+        .summary-section-title {
+            font-size: 0.68rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-muted);
+            margin-bottom: 6px
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 4px 0;
+            font-size: 0.83rem
+        }
+
+        .summary-row .label {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            color: var(--text-secondary)
+        }
+
+        .summary-row .label .dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            flex-shrink: 0
+        }
+
+        .summary-row .value {
+            font-weight: 600;
+            font-variant-numeric: tabular-nums
+        }
+
+        .summary-divider {
+            border: none;
+            border-top: 1px solid var(--border);
+            margin: 10px 0
+        }
+
+        .summary-total {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            font-size: 1.05rem;
+            font-weight: 700
+        }
+
+        .summary-total .value {
+            color: var(--green);
+            font-variant-numeric: tabular-nums
+        }
+
+        .plan-compare {
+            margin-top: 10px;
+            padding: 9px 12px;
+            background: var(--bg-input);
+            border-radius: var(--radius-sm);
+            font-size: 0.78rem
+        }
+
+        .plan-compare-title {
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: var(--text-secondary)
+        }
+
+        .plan-compare-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 2px 0
+        }
+
+        .plan-compare-row .diff {
+            font-weight: 600
+        }
+
+        .plan-compare-row .diff.cheaper {
+            color: var(--green)
+        }
+
+        .plan-compare-row .diff.expensive {
+            color: var(--red)
+        }
+
+        .day-total {
+            padding: 10px 18px;
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600
+        }
+
+        .day-total .amount {
+            color: var(--green);
+            font-variant-numeric: tabular-nums
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible
+        }
+
+        .modal {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            width: 90%;
+            max-width: 480px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: var(--shadow-lg);
+            transform: translateY(20px) scale(0.95);
+            transition: transform 0.3s
+        }
+
+        .modal-overlay.active .modal {
+            transform: translateY(0) scale(1)
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border)
+        }
+
+        .modal-header h3 {
+            font-size: 0.95rem;
+            font-weight: 600
+        }
+
+        .modal-body {
+            padding: 16px 20px
+        }
+
+        .saved-trip-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 12px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            margin-bottom: 6px;
+            transition: all var(--transition);
+            cursor: pointer
+        }
+
+        .saved-trip-item:hover {
+            border-color: var(--accent);
+            background: var(--bg-card-hover)
+        }
+
+        .saved-trip-info h4 {
+            font-size: 0.88rem;
+            font-weight: 500
+        }
+
+        .saved-trip-info p {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            margin-top: 1px
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 24px;
+            color: var(--text-muted)
+        }
+
+        .empty-state .material-icons-round {
+            font-size: 36px;
+            margin-bottom: 6px;
+            opacity: 0.3
+        }
+
+        /* Settings */
+        .settings-body label {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 0;
+            font-size: 0.88rem;
+            border-bottom: 1px solid var(--border)
+        }
+
+        .settings-body label:last-child {
+            border-bottom: none
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 42px;
+            height: 22px;
+            cursor: pointer
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0
+        }
+
+        .toggle-slider {
+            position: absolute;
+            inset: 0;
+            background: var(--border);
+            border-radius: 11px;
+            transition: 0.3s
+        }
+
+        .toggle-slider::before {
+            content: '';
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            left: 3px;
+            bottom: 3px;
+            background: #fff;
+            border-radius: 50%;
+            transition: 0.3s
+        }
+
+        .toggle-switch input:checked+.toggle-slider {
+            background: var(--accent)
+        }
+
+        .toggle-switch input:checked+.toggle-slider::before {
+            transform: translateX(20px)
+        }
+
+        /* Toast */
+        .toast-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            gap: 6px
+        }
+
+        .toast {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 10px 16px;
+            font-size: 0.83rem;
+            box-shadow: var(--shadow);
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            animation: slideInToast 0.3s ease;
+            min-width: 220px
+        }
+
+        .toast.success {
+            border-left: 3px solid var(--green)
+        }
+
+        .toast.error {
+            border-left: 3px solid var(--red)
+        }
+
+        .toast.info {
+            border-left: 3px solid var(--blue)
+        }
+
+        .toast .material-icons-round {
+            font-size: 17px
+        }
+
+        .toast.success .material-icons-round {
+            color: var(--green)
+        }
+
+        .toast.error .material-icons-round {
+            color: var(--red)
+        }
+
+        .toast.info .material-icons-round {
+            color: var(--blue)
+        }
+
+        @keyframes slideInToast {
+            from {
+                transform: translateX(80px);
+                opacity: 0
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(6px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease
+        }
+
+        .itinerary-table tbody tr.dragging {
+            opacity: 0.4;
+            background: var(--accent-glow)
+        }
+
+        .itinerary-table tbody tr.drag-over {
+            border-top: 2px solid var(--accent)
+        }
+
+        /* Touch Device Adjustments */
+        @media (hover: none) {
+            .row-actions {
+                opacity: 1;
+                /* Always show icons on touch */
+            }
+
+            .tt-selector:focus-within .tt-dropdown,
+            .tt-selector:active .tt-dropdown {
+                display: flex;
+                /* Show dropdown on tap */
+            }
+        }
+
+        @media print {
+            body {
+                background: #fff;
+                color: #111;
+                font-size: 11px
+            }
+
+            .app-header,
+            .header-actions,
+            .summary-panel,
+            .row-actions,
+            .drag-handle,
+            .day-tabs .add-day-btn,
+            .plan-toggle,
+            .tab-close,
+            .toast-container,
+            .btn,
+            .row-insert-zone {
+                display: none !important
+            }
+
+            .app-container {
+                max-width: 100%;
+                padding: 0
+            }
+
+            .main-content {
+                grid-template-columns: 1fr !important
+            }
+
+            .itinerary-panel {
+                border: 1px solid #ccc;
+                border-radius: 0;
+                box-shadow: none
+            }
+
+            .itinerary-table thead th {
+                background: #eee;
+                color: #333
+            }
+
+            .itinerary-table td {
+                border-bottom: 1px solid #ddd
+            }
+
+            .itinerary-table .cell-input {
+                border: none;
+                padding: 2px 4px
+            }
+
+            .category-select {
+                border: none
+            }
+
+            .day-total {
+                background: #f5f5f5
+            }
+
+            .print-header {
+                display: block !important;
+                text-align: center;
+                margin-bottom: 14px
+            }
+        }
+
+        .print-header {
+            display: none
+        }
+
+        /* View Containers */
+        .view-container {
+            display: none;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+        }
+
+        .view-container.active {
+            display: block;
+        }
+
+        /* Home View Styles */
+        .home-view {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        .home-header {
+            text-align: center;
+            margin-bottom: 40px;
+            position: relative;
+        }
+
+        .home-settings-btn {
+            position: absolute;
+            top: 0;
+            right: 0;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all var(--transition);
+        }
+
+        .home-settings-btn:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+        }
+
+        .home-logo {
+            font-size: 2rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            color: var(--accent);
+            margin-bottom: 20px;
+        }
+
+        .home-logo .material-icons-round {
+            font-size: 36px;
+        }
+
+        .create-new-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-hover));
+            color: white;
+            border: none;
+            border-radius: var(--radius-lg);
+            font-size: 1.1rem;
+            font-weight: 600;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+            cursor: pointer;
+            transition: all var(--transition);
+        }
+
+        .create-new-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4);
+        }
+
+        .saved-trips-section {
+            margin-top: 40px;
+        }
+
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: var(--text-secondary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .home-trip-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .home-trip-item {
+            display: flex;
+            flex-direction: column;
+            padding: 16px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            cursor: pointer;
+            transition: all var(--transition);
+        }
+
+        .home-trip-item:hover {
+            border-color: var(--accent);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            transform: translateY(-2px);
+        }
+
+        .home-trip-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 8px;
+        }
+
+        .home-trip-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .home-trip-actions {
+            display: flex;
+            gap: 4px;
+        }
+
+        .home-trip-meta {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .home-trip-meta span {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .no-trips-msg {
+            text-align: center;
+            padding: 30px;
+            color: var(--text-muted);
+            background: var(--bg-secondary);
+            border-radius: var(--radius-lg);
+            border: 1px dashed var(--border);
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Home View -->
+    <div id="homeView" class="view-container active home-view fade-in">
+        <div class="home-header">
+            <button class="home-settings-btn" onclick="showSettings()" title="設定"><span
+                    class="material-icons-round">settings</span></button>
+            <div class="home-logo"><span class="material-icons-round">travel_explore</span>旅程表メーカー</div>
+            <button class="create-new-btn" onclick="createNewTrip()"><span
+                    class="material-icons-round">add_circle</span>新しい旅程を作る</button>
+        </div>
+
+        <div class="saved-trips-section">
+            <div class="section-title">
+                過去の旅程
+                <button class="btn btn-secondary" onclick="document.getElementById('importInputHome').click()"
+                    style="font-size:0.8rem; padding: 4px 8px;"><span class="material-icons-round"
+                        style="font-size:14px">file_upload</span>取り込み</button>
+                <input type="file" id="importInputHome" accept=".json" style="display:none"
+                    onchange="importJSON(event)">
+            </div>
+            <div class="home-trip-list" id="homeTripList">
+                <!-- 過去の旅程一覧がここにレンダリングされる -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Editor View -->
+    <div id="editorView" class="view-container app-container">
+        <div class="print-header">
+            <h1 id="printTitle"></h1>
+        </div>
+        <header class="app-header">
+            <div class="header-top">
+                <input type="text" class="trip-title-input" id="tripTitle" placeholder="旅行タイトルを入力（例：大阪万博旅行 2026）">
+                <input type="file" id="importInput" accept=".json" style="display:none" onchange="importJSON(event)">
+            </div>
+        </header>
+        <div class="day-tabs" id="dayTabs"></div>
+        <div class="main-content">
+            <div class="itinerary-panel fade-in" id="itineraryPanel"></div>
+            <aside class="summary-panel fade-in" id="summaryPanel"></aside>
+        </div>
+    </div>
+
+    <!-- Autosave Indicator -->
+    <div class="autosave-indicator" id="autosaveIndicator">
+        <div class="autosave-spinner"></div>
+    </div>
+
+    <!-- Floating Action Button Menu -->
+    <div class="fab-container" id="fabContainer">
+        <button class="fab-home-btn" onclick="showHome()" title="ホーム画面へ"><span
+                class="material-icons-round">home</span></button>
+        <div class="fab-menu-wrapper" style="position:relative;">
+            <div class="fab-menu">
+                <button class="fab-menu-item" onclick="exportJSON();closeFab()"><span
+                        class="material-icons-round">file_download</span>プロジェクトの保存</button>
+                <button class="fab-menu-item" onclick="document.getElementById('importInput').click();closeFab()"><span
+                        class="material-icons-round">file_upload</span>プロジェクトの取り込み</button>
+                <button class="fab-menu-item" onclick="shareTrip();closeFab()"><span
+                        class="material-icons-round">share</span>旅程を共有する</button>
+                <div class="fab-menu-divider"></div>
+                <button class="fab-menu-item" onclick="window.print();closeFab()"><span
+                        class="material-icons-round">print</span>印刷</button>
+            </div>
+            <button class="fab-btn" onclick="toggleFab()" title="メニュー"><span
+                    class="material-icons-round">menu</span></button>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <div class="modal-overlay" id="savedTripsModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>保存された旅行プラン</h3><button class="btn-icon" onclick="closeModal('savedTripsModal')"><span
+                        class="material-icons-round">close</span></button>
+            </div>
+            <div class="modal-body" id="savedTripsList"></div>
+        </div>
+    </div>
+    <div class="modal-overlay" id="settingsModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>設定</h3><button class="btn-icon" onclick="closeModal('settingsModal')"><span
+                        class="material-icons-round">close</span></button>
+            </div>
+            <div class="modal-body">
+                <div class="settings-group">
+                    <label class="settings-label">外観</label>
+                    <button class="btn-outline w-100" onclick="toggleDarkMode()">
+                        <span class="material-icons-round">dark_mode</span>
+                        <span id="darkModeText">ダークモードに切り替え</span>
+                    </button>
+                </div>
+                <div class="settings-group">
+                    <label class="settings-label">保存</label>
+                    <div
+                        style="display:flex;justify-content:space-between;align-items:center;padding:12px;background:var(--bg-primary);border-radius:var(--radius)">
+                        <span>オートセーブ</span>
+                        <label class="switch">
+                            <input type="checkbox" id="autosaveToggle" checked onchange="toggleAutosave()">
+                            <span class="slider round"></span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="shareModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>旅程を共有する</h3><button class="btn-icon" onclick="closeModal('shareModal')"><span
+                        class="material-icons-round">close</span></button>
+            </div>
+            <div class="modal-body">
+                <p style="font-size:0.9rem;color:var(--text-secondary);margin-bottom:16px;">
+                    このURLを友達に送ると、現在の旅程を共有できます。<br>
+                    <small>※データ量が多い場合、URLが非常に長くなることがあります。</small>
+                </p>
+                <div style="display:flex;gap:8px;margin-bottom:12px;">
+                    <input type="text" id="shareUrlInput" readonly
+                        style="flex:1;padding:10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:0.85rem;background:var(--bg-primary);">
+                    <button class="btn-primary" onclick="copyShareUrl()" style="white-space:nowrap;padding:0 16px;">
+                        <span class="material-icons-round" style="font-size:18px">content_copy</span>
+                    </button>
+                </div>
+                <div id="shareCopyMsg"
+                    style="text-align:center;font-size:0.8rem;color:var(--green);height:1.2rem;visibility:hidden;">
+                    URLをコピーしました！
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        const CATEGORIES = [
+            { id: 'fare', label: '運賃', dot: '#3b82f6' }, { id: 'express', label: '特急等', dot: '#6366f1' },
+            { id: 'hotel', label: '宿泊', dot: '#f59e0b' }, { id: 'admission', label: '入場料', dot: '#ec4899' },
+            { id: 'food', label: '食事', dot: '#f97316' }, { id: 'other', label: 'その他', dot: '#9499b3' }
+        ];
+        const STORAGE_KEY = 'travel_itinerary_trips';
+        const SETTINGS_KEY = 'travel_itinerary_settings';
+
+        const TRANSPORT_TYPES = [
+            { id: 'train', icon: 'train', label: '電車' },
+            { id: 'bus', icon: 'directions_bus', label: 'バス' },
+            { id: 'car', icon: 'directions_car', label: 'タクシー/車' },
+            { id: 'plane', icon: 'flight', label: '飛行機' },
+            { id: 'ship', icon: 'directions_boat', label: '船' },
+            { id: 'walk', icon: 'directions_walk', label: '徒歩' }
+        ];
+
+        function createRow() { return { id: crypto.randomUUID(), place: '', arr: '', dep: '', transport: '', transportType: 'train', fare: '', express: '', spotCategory: '', spotCost: '', memo: '', planB: { place: '', arr: '', dep: '', transport: '', transportType: 'train', fare: '', express: '', spotCategory: '', spotCost: '', memo: '' } } }
+        function createDay(d) { return { id: crypto.randomUUID(), date: d || '', label: '', rows: [createRow(), createRow(), createRow()], activePlan: 'A' } }
+        function createTrip() { const t = new Date(), ds = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; return { id: crypto.randomUUID(), title: '', days: [createDay(ds)], activeDayIndex: 0, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() } }
+
+        let trip = createTrip(), autoSaveTimer = null, settings = { darkMode: false, autoSave: true };
+
+        function loadSettings() { try { const s = JSON.parse(localStorage.getItem(SETTINGS_KEY)); if (s) settings = s } catch { } applySettings() }
+        function applySettings() { document.documentElement.classList.toggle('dark', settings.darkMode); const d = document.getElementById('darkModeToggle'); if (d) d.checked = settings.darkMode; const a = document.getElementById('autoSaveToggle'); if (a) a.checked = settings.autoSave }
+        function saveSettings() { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)) }
+        function toggleDarkMode(v) { settings.darkMode = v; applySettings(); saveSettings() }
+        function toggleAutoSave(v) { settings.autoSave = v; saveSettings() }
+        function showSettings() { applySettings(); document.getElementById('settingsModal').classList.add('active') }
+
+        function esc(s) { return s ? s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;') : '' }
+        function fmtDate(s) { if (!s) return ''; const d = new Date(s + 'T00:00:00'), w = ['日', '月', '火', '水', '木', '金', '土']; return `${d.getMonth() + 1}/${d.getDate()}(${w[d.getDay()]})` }
+        function toast(m, t = 'info') { const c = document.getElementById('toastContainer'), icons = { success: 'check_circle', error: 'error', info: 'info' }, el = document.createElement('div'); el.className = `toast ${t}`; el.innerHTML = `<span class="material-icons-round">${icons[t]}</span>${esc(m)}`; c.appendChild(el); setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateX(50px)'; el.style.transition = '0.3s'; setTimeout(() => el.remove(), 300) }, 2200) }
+
+        function render() { renderTabs(); renderItinerary(); renderSummary(); document.getElementById('tripTitle').value = trip.title; document.getElementById('printTitle').textContent = trip.title || '旅程表'; scheduleAutoSave(); initInsertIndicator() }
+
+        function renderTabs() { const c = document.getElementById('dayTabs'); let h = ''; trip.days.forEach((d, i) => { const a = i === trip.activeDayIndex ? 'active' : '', l = d.label || fmtDate(d.date) || `Day ${i + 1}`; h += `<button class="day-tab ${a}" onclick="switchDay(${i})"><span>${l}</span><button class="tab-close" onclick="event.stopPropagation();removeDay(${i})" title="削除"><span class="material-icons-round">close</span></button></button>` }); h += `<button class="add-day-btn" onclick="addDay()" title="日程を追加"><span class="material-icons-round" style="font-size:17px">add</span></button>`; c.innerHTML = h }
+
+        function calcDuration(depTime, arrTime) {
+            if (!depTime || !arrTime) return '';
+            const [dh, dm] = depTime.split(':').map(Number);
+            const [ah, am] = arrTime.split(':').map(Number);
+            if (isNaN(dh) || isNaN(dm) || isNaN(ah) || isNaN(am)) return '';
+            let mins = (ah * 60 + am) - (dh * 60 + dm);
+            if (mins < 0) mins += 24 * 60; // crossover midnight
+            const h = Math.floor(mins / 60);
+            const m = mins % 60;
+
+            if (h > 0 && m > 0) {
+                return `<div class="dur-row"><span class="dur-val">${h}</span><span class="dur-unit">時間</span></div><div class="dur-row"><span class="dur-val">${m}</span><span class="dur-unit">分</span></div>`;
+            }
+            if (h > 0) {
+                return `<div class="dur-row"><span class="dur-val">${h}</span><span class="dur-unit">時間</span></div>`;
+            }
+            return `<div class="dur-row"><span class="dur-val">${m}</span><span class="dur-unit">分</span></div>`;
+        }
+
+        function renderItinerary() {
+            const day = trip.days[trip.activeDayIndex]; if (!day) return;
+            const plan = day.activePlan || 'A', pA = plan === 'A' ? 'active' : '', pB = plan === 'B' ? 'active' : '';
+            let html = '<div class="timeline">';
+
+            day.rows.forEach((row, i) => {
+                const d = plan === 'B' ? row.planB : row;
+                const place = plan === 'B' ? (d.place || row.place) : row.place;
+                const arr = plan === 'B' ? (d.arr || row.arr || '') : row.arr || '';
+                const dep = plan === 'B' ? (d.dep || row.dep || '') : row.dep || '';
+                const transport = plan === 'B' ? (d.transport || '') : row.transport;
+                const fare = plan === 'B' ? (d.fare || '') : row.fare;
+                const express = plan === 'B' ? (d.express || '') : row.express;
+                const spotCategory = plan === 'B' ? (d.spotCategory || row.spotCategory) : row.spotCategory;
+                const spotCost = plan === 'B' ? (d.spotCost || '') : row.spotCost;
+                const memo = plan === 'B' ? (d.memo || row.memo) : row.memo;
+
+                let spotCatOpts = '<option value="">-</option>';
+                const spotCats = CATEGORIES.filter(c => c.id !== 'fare' && c.id !== 'express');
+                spotCats.forEach(c => { spotCatOpts += `<option value="${c.id}" ${spotCategory === c.id ? 'selected' : ''}>${c.label}</option>` });
+
+                // --- Station Block (Arrival at current place, or Departure from start) ---
+                html += `<div class="tl-station" ondragstart="onDragStart(event,${i})" ondragover="onDragOver(event,${i})" ondragleave="onDragLeave(event)" ondrop="onDrop(event,${i})" ondragend="onDragEnd(event)">
+                    <div class="tl-time">
+                        ${i > 0 ? `<div class="time-row"><span class="t-val"><input type="text" class="cell-input time-input" value="${esc(arr)}" placeholder="--:--" onchange="updateRow(${i},'arr',this.value)"></span><span class="t-lbl">着</span></div>` : ''}
+                        <div class="time-row"><span class="t-val"><input type="text" class="cell-input time-input" value="${esc(dep)}" placeholder="--:--" onchange="updateRow(${i},'dep',this.value)"></span><span class="t-lbl">発</span></div>
+                    </div>
+                    <div class="tl-node">
+                        <div class="node-circle"></div>
+                    </div>
+                    <div class="tl-content station-content">
+                        <div class="station-header">
+                            <input type="text" class="cell-input place-input" value="${esc(place)}" placeholder="場所" onchange="updateRow(${i},'place',this.value)">
+                            <div class="spot-cost-wrap">
+                                <select class="category-select" onchange="updateRow(${i},'spotCategory',this.value)">${spotCatOpts}</select>
+                                <div class="cost-wrap">
+                                    <span class="currency">¥</span>
+                                    <input type="number" class="cell-input cost-input" value="${spotCost || ''}" placeholder="0" onchange="updateRow(${i},'spotCost',Number(this.value))">
+                                </div>
+                            </div>
+                            <div class="row-actions">
+                                <span class="drag-handle" onmousedown="this.closest('.tl-station').draggable=true" onmouseup="this.closest('.tl-station').draggable=false" ontouchstart="this.closest('.tl-station').draggable=true" ontouchend="this.closest('.tl-station').draggable=false"><span class="material-icons-round">drag_indicator</span></span>
+                                <button class="row-action-btn delete" onclick="removeRow(${i})" title="削除"><span class="material-icons-round">delete_outline</span></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+
+                const transportType = plan === 'B' ? (d.transportType || row.transportType || 'train') : (row.transportType || 'train');
+                const ttIcon = TRANSPORT_TYPES.find(t => t.id === transportType)?.icon || 'train';
+                let ttBtns = ''; TRANSPORT_TYPES.forEach(t => { ttBtns += `<button class="tt-btn ${transportType === t.id ? 'active' : ''}" onclick="updateRow(${i},'transportType','${t.id}');render()" title="${t.label}"><span class="material-icons-round">${t.icon}</span></button>` });
+
+                let durationHtml = '';
+                if (i < day.rows.length - 1) {
+                    const nextRow = plan === 'B' ? day.rows[i + 1].planB : day.rows[i + 1];
+                    const nextArr = plan === 'B' ? (nextRow.arr || day.rows[i + 1].arr || '') : nextRow.arr || '';
+                    if (dep && nextArr) {
+                        durationHtml = `<div class="duration-display">${calcDuration(dep, nextArr)}</div>`;
+                    }
+                }
+
+                // --- Transit Block (Moving to next place) ---
+                // Only show if there's a next row, or provide a way to add one
+                if (i < day.rows.length - 1 || transport) {
+                    html += `<div class="tl-transit" data-tt="${transportType}">
+                        <div class="tl-time">${durationHtml}</div>
+                        <div class="tl-node"><div class="line line-${transportType}"></div></div>
+                        <div class="tl-content transit-content">
+                            <div class="transit-left">
+                                <div class="transit-main">
+                                    <div class="tt-selector">
+                                        <button class="tt-current" title="交通手段を切替"><span class="material-icons-round">${ttIcon}</span></button>
+                                        <div class="tt-dropdown">${ttBtns}</div>
+                                    </div>
+                                    <input type="text" class="cell-input transport-input" value="${esc(transport)}" placeholder="移動手段" onchange="updateRow(${i},'transport',this.value)">
+                                </div>
+                                <input type="text" class="cell-input memo-input" value="${esc(memo)}" placeholder="メモ" onchange="updateRow(${i},'memo',this.value)">
+                            </div>
+                            <div class="transit-details">
+                                <div class="transit-cost-row">
+                                    <span class="cost-label">運賃</span>
+                                    <div class="cost-wrap">
+                                        <span class="currency">¥</span>
+                                        <input type="number" class="cell-input cost-input" value="${fare || ''}" placeholder="0" onchange="updateRow(${i},'fare',Number(this.value))">
+                                    </div>
+                                </div>
+                                <div class="transit-cost-row">
+                                    <span class="cost-label">特急料金など</span>
+                                    <div class="cost-wrap">
+                                        <span class="currency">¥</span>
+                                        <input type="number" class="cell-input cost-input" value="${express || ''}" placeholder="0" onchange="updateRow(${i},'express',Number(this.value))">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>`;
+                }
+            });
+            html += '</div>';
+
+            const dt = calcDayTotal(day, plan);
+            document.getElementById('itineraryPanel').innerHTML = `
+    <div class="panel-header"><div class="panel-header-left"><h2><span class="material-icons-round">route</span>行程</h2><input type="date" class="day-date-input" value="${day.date}" onchange="updateDayDate(this.value)"></div><div class="plan-toggle"><button class="plan-toggle-btn ${pA}" onclick="switchPlan('A')">プラン A</button><button class="plan-toggle-btn ${pB}" onclick="switchPlan('B')">プラン B</button></div></div>
+    <div class="itinerary-timeline-wrap">${html}</div>
+    <div class="day-total"><span>${fmtDate(day.date) || 'この日'}の合計</span><span class="amount">¥${dt.toLocaleString()}</span></div>`;
+        }
+
+        function renderSummary() {
+            const catTotals = {}; CATEGORIES.forEach(c => { catTotals[c.id] = 0 }); let gt = 0, dayTotals = [];
+            trip.days.forEach((day, di) => {
+                const p = day.activePlan || 'A'; let dt = 0;
+                day.rows.forEach(r => {
+                    const d = p === 'B' ? r.planB : r;
+                    const f = (p === 'B' ? (d.fare || 0) : r.fare) || 0;
+                    const ex = (p === 'B' ? (d.express || 0) : r.express) || 0;
+                    const sc = (p === 'B' ? (d.spotCost || 0) : r.spotCost) || 0;
+                    const scat = (p === 'B' ? (d.spotCategory || r.spotCategory) : r.spotCategory) || '';
+                    if (f) catTotals['fare'] += f;
+                    if (ex) catTotals['express'] += ex;
+                    if (scat && sc) catTotals[scat] = (catTotals[scat] || 0) + sc;
+                    dt += (f + ex + sc);
+                });
+                gt += dt; dayTotals.push({ label: fmtDate(day.date) || `Day ${di + 1}`, total: dt })
+            });
+            let pA = 0, pB = 0;
+            trip.days.forEach(d => {
+                d.rows.forEach(r => {
+                    pA += (r.fare || 0) + (r.express || 0) + (r.spotCost || 0);
+                    pB += (r.planB.fare || 0) + (r.planB.express || 0) + (r.planB.spotCost || 0);
+                })
+            });
+            const hasB = pB > 0, diff = pB - pA;
+            let ch = ''; CATEGORIES.forEach(c => { if (catTotals[c.id] > 0) ch += `<div class="summary-row"><span class="label"><span class="dot" style="background:${c.dot}"></span>${c.label}</span><span class="value">¥${catTotals[c.id].toLocaleString()}</span></div>` });
+            let dh = ''; dayTotals.forEach(d => { dh += `<div class="summary-row"><span class="label">${d.label}</span><span class="value">¥${d.total.toLocaleString()}</span></div>` });
+            let pc = ''; if (hasB) { const dc = diff < 0 ? 'cheaper' : diff > 0 ? 'expensive' : '', ds = diff === 0 ? '±¥0' : (diff > 0 ? `+¥${diff.toLocaleString()}` : `-¥${Math.abs(diff).toLocaleString()}`); pc = `<div class="plan-compare"><div class="plan-compare-title">プラン比較</div><div class="plan-compare-row"><span>プラン A</span><span>¥${pA.toLocaleString()}</span></div><div class="plan-compare-row"><span>プラン B</span><span>¥${pB.toLocaleString()}</span></div><div class="plan-compare-row"><span>差額</span><span class="diff ${dc}">${ds}</span></div></div>` }
+            document.getElementById('summaryPanel').innerHTML = `<div class="summary-header"><span class="material-icons-round">payments</span>費用サマリー</div><div class="summary-body">${ch ? `<div class="summary-section"><div class="summary-section-title">カテゴリ別</div>${ch}</div>` : ''}${trip.days.length > 1 ? `<div class="summary-section"><div class="summary-section-title">日別</div>${dh}</div>` : ''}<hr class="summary-divider"><div class="summary-total"><span>旅行総額</span><span class="value">¥${gt.toLocaleString()}</span></div>${pc}</div>`;
+        }
+
+        function calcDayTotal(day, plan) {
+            let t = 0;
+            day.rows.forEach(r => {
+                const d = plan === 'B' ? r.planB : r;
+                t += (plan === 'B' ? (d.fare || 0) : (r.fare || 0)) +
+                    (plan === 'B' ? (d.express || 0) : (r.express || 0)) +
+                    (plan === 'B' ? (d.spotCost || 0) : (r.spotCost || 0));
+            });
+            return t;
+        }
+
+        function switchDay(i) { trip.activeDayIndex = i; render() }
+        function addDay() {
+            const l = trip.days[trip.days.length - 1];
+            let nd = '';
+            if (l && l.date) {
+                const d = new Date(l.date);
+                d.setDate(d.getDate() + 1);
+                nd = d.toISOString().split('T')[0];
+            }
+            trip.days.push(createDay(nd));
+            trip.activeDayIndex = trip.days.length - 1;
+            render();
+            toast('日程を追加しました', 'success');
+        }
+        function removeDay(i) { if (trip.days.length <= 1) { toast('最低1日は必要です', 'error'); return } if (!confirm(`${fmtDate(trip.days[i].date) || 'Day ' + (i + 1)} を削除しますか？`)) return; trip.days.splice(i, 1); if (trip.activeDayIndex >= trip.days.length) trip.activeDayIndex = trip.days.length - 1; render(); toast('日程を削除しました', 'info') }
+        function updateDayDate(v) { trip.days[trip.activeDayIndex].date = v; render() }
+        function switchPlan(p) { trip.days[trip.activeDayIndex].activePlan = p; render() }
+        const TT_KEYWORDS = [
+            { type: 'walk', words: ['徒歩', '歩き', 'ウォーク', 'walk'] },
+            { type: 'bus', words: ['バス', 'bus'] },
+            { type: 'plane', words: ['飛行機', '航空', 'フライト', 'flight', 'ANA', 'JAL', 'ピーチ', 'ジェットスター', 'スカイマーク'] },
+            { type: 'ship', words: ['船', 'フェリー', '汽船', 'ferry'] },
+            { type: 'car', words: ['タクシー', 'taxi', '自家用車', 'レンタカー', '車'] },
+        ];
+        function detectTransportType(text) {
+            if (!text) return null;
+            const t = text.toLowerCase();
+            for (const kw of TT_KEYWORDS) { for (const w of kw.words) { if (t.includes(w.toLowerCase())) return kw.type } }
+            return null;
+        }
+        function updateRow(i, f, v) { const day = trip.days[trip.activeDayIndex], plan = day.activePlan || 'A'; if (plan === 'B') day.rows[i].planB[f] = v; else day.rows[i][f] = v; if (f === 'transport') { const detected = detectTransportType(v); if (detected) { if (plan === 'B') day.rows[i].planB.transportType = detected; else day.rows[i].transportType = detected; render(); return } } if (f === 'arr' || f === 'dep') { render(); return } renderSummary(); const dt = calcDayTotal(day, plan), el = document.querySelector('.day-total .amount'); if (el) el.textContent = `¥${dt.toLocaleString()}`; scheduleAutoSave() }
+        function addRow() { trip.days[trip.activeDayIndex].rows.push(createRow()); render() }
+        function insertRowAt(i) { trip.days[trip.activeDayIndex].rows.splice(i, 0, createRow()); render() }
+        function removeRow(i) { const d = trip.days[trip.activeDayIndex]; if (d.rows.length <= 1) { toast('最低1行は必要です', 'error'); return } d.rows.splice(i, 1); render() }
+
+        let dragIdx = null;
+        function onDragStart(e, i) { dragIdx = i; e.currentTarget.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move' }
+        function onDragOver(e, i) { e.preventDefault(); if (dragIdx === null || dragIdx === i) return; e.currentTarget.classList.add('drag-over') }
+        function onDragLeave(e) { e.currentTarget.classList.remove('drag-over') }
+        function onDrop(e, i) { e.preventDefault(); e.currentTarget.classList.remove('drag-over'); if (dragIdx === null || dragIdx === i) return; const d = trip.days[trip.activeDayIndex], [m] = d.rows.splice(dragIdx, 1); d.rows.splice(i, 0, m); dragIdx = null; render() }
+        function onDragEnd(e) { e.currentTarget.classList.remove('dragging'); dragIdx = null; document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over')) }
+
+        function scheduleAutoSave() { if (!settings.autoSave) return; clearTimeout(autoSaveTimer); const si = document.getElementById('autosaveIndicator'); if (si) si.classList.add('visible'); autoSaveTimer = setTimeout(() => { trip.updatedAt = new Date().toISOString(); const ts = getSavedTrips(), ex = ts.findIndex(t => t.id === trip.id); if (ex >= 0) ts[ex] = trip; else ts.push(trip); localStorage.setItem(STORAGE_KEY, JSON.stringify(ts)); setTimeout(() => { if (si) si.classList.remove('visible') }, 400) }, 1000) }
+        function saveTrip() { trip.title = document.getElementById('tripTitle').value; if (!trip.title) { toast('タイトルを入力してください', 'error'); document.getElementById('tripTitle').focus(); return } trip.updatedAt = new Date().toISOString(); const ts = getSavedTrips(), ex = ts.findIndex(t => t.id === trip.id); if (ex >= 0) ts[ex] = trip; else ts.push(trip); localStorage.setItem(STORAGE_KEY, JSON.stringify(ts)); toast('保存しました', 'success') }
+        function getSavedTrips() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]') } catch { return [] } }
+        function getDateRange(t) { const ds = t.days.map(d => d.date).filter(Boolean); if (!ds.length) return '日程未設定'; if (ds.length === 1) return fmtDate(ds[0]); return `${fmtDate(ds[0])} 〜 ${fmtDate(ds[ds.length - 1])}` }
+
+        function showSavedTrips() { const ts = getSavedTrips(), list = document.getElementById('savedTripsList'); if (!ts.length) { list.innerHTML = `<div class="empty-state"><span class="material-icons-round">inventory_2</span><p>保存された旅行プランはありません</p></div>` } else { list.innerHTML = ts.map((t, i) => `<div class="saved-trip-item" onclick="loadTrip(${i})"><div class="saved-trip-info"><h4>${esc(t.title || '無題')}</h4><p>${getDateRange(t)} ・ ${t.days.length}日間</p></div><div><button class="row-action-btn delete" onclick="event.stopPropagation();deleteSavedTrip(${i})" title="削除"><span class="material-icons-round">delete_outline</span></button></div></div>`).join('') } document.getElementById('savedTripsModal').classList.add('active') }
+        function closeModal(id) { document.getElementById(id).classList.remove('active') }
+        function ensurePlanB(t) {
+            t.days.forEach(d => {
+                d.rows.forEach(r => {
+                    // Migrate old data structure to new one
+                    if (r.cost !== undefined && r.fare === undefined && r.spotCost === undefined) {
+                        if (r.category === 'fare') { r.fare = r.cost; r.express = ''; r.spotCategory = ''; r.spotCost = ''; }
+                        else if (r.category === 'express') { r.fare = ''; r.express = r.cost; r.spotCategory = ''; r.spotCost = ''; }
+                        else { r.fare = ''; r.express = ''; r.spotCategory = r.category || ''; r.spotCost = r.cost; }
+                        delete r.category; delete r.cost;
+                    }
+                    if (!r.planB) r.planB = { place: '', arr: '', dep: '', transport: '', fare: '', express: '', spotCategory: '', spotCost: '', memo: '' };
+                    if (r.planB.cost !== undefined && r.planB.fare === undefined && r.planB.spotCost === undefined) {
+                        if (r.planB.category === 'fare') { r.planB.fare = r.planB.cost; r.planB.express = ''; r.planB.spotCategory = ''; r.planB.spotCost = ''; }
+                        else if (r.planB.category === 'express') { r.planB.fare = ''; r.planB.express = r.planB.cost; r.planB.spotCategory = ''; r.planB.spotCost = ''; }
+                        else { r.planB.fare = ''; r.planB.express = ''; r.planB.spotCategory = r.planB.category || ''; r.planB.spotCost = r.planB.cost; }
+                        delete r.planB.category; delete r.planB.cost;
+                    }
+                    // Ensure defaults
+                    if (r.fare === undefined) r.fare = ''; if (r.express === undefined) r.express = '';
+                    if (r.spotCategory === undefined) r.spotCategory = ''; if (r.spotCost === undefined) r.spotCost = '';
+                    if (!r.transportType) r.transportType = 'train';
+                    if (r.planB.fare === undefined) r.planB.fare = ''; if (r.planB.express === undefined) r.planB.express = '';
+                    if (r.planB.spotCategory === undefined) r.planB.spotCategory = ''; if (r.planB.spotCost === undefined) r.planB.spotCost = '';
+                    if (!r.planB.transportType) r.planB.transportType = 'train';
+
+                    if (!r.arr) r.arr = ''; if (!r.dep) r.dep = '';
+                    if (!r.planB.arr) r.planB.arr = ''; if (!r.planB.dep) r.planB.dep = '';
+                });
+                if (!d.activePlan) d.activePlan = 'A';
+            })
+        }
+        function loadTrip(i) { const ts = getSavedTrips(); if (ts[i]) { ensurePlanB(ts[i]); trip = ts[i]; render(); closeModal('savedTripsModal'); toast('読み込みました', 'success') } }
+        function deleteSavedTrip(i) { if (!confirm('この旅行プランを削除しますか？')) return; const ts = getSavedTrips(), del = ts.splice(i, 1); localStorage.setItem(STORAGE_KEY, JSON.stringify(ts)); if (del[0] && del[0].id === trip.id) { trip = createTrip(); render() } showSavedTrips(); toast('削除しました', 'info') }
+
+        function exportJSON() { trip.title = document.getElementById('tripTitle').value; const b = new Blob([JSON.stringify(trip, null, 2)], { type: 'application/json' }), u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = `${trip.title || '旅程表'}.json`; a.click(); URL.revokeObjectURL(u); toast('JSONを書き出しました', 'success') }
+        function importJSON(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { try { const d = JSON.parse(ev.target.result); if (d.days && Array.isArray(d.days)) { ensurePlanB(d); d.id = d.id || crypto.randomUUID(); trip = d; render(); toast('取り込み成功', 'success') } else toast('無効なファイル', 'error') } catch { toast('読み込み失敗', 'error') } }; r.readAsText(f); e.target.value = '' }
+        function confirmReset() { if (!confirm('すべてのデータをリセットしますか？')) return; trip = createTrip(); render(); toast('リセットしました', 'info') }
+
+        document.getElementById('tripTitle').addEventListener('input', e => { trip.title = e.target.value; document.getElementById('printTitle').textContent = trip.title || '旅程表'; scheduleAutoSave() });
+        document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); saveTrip() } });
+        document.querySelectorAll('.modal-overlay').forEach(m => m.addEventListener('click', e => { if (e.target === e.currentTarget) e.target.classList.remove('active') }));
+
+        /* ===== Floating Insert Indicator ===== */
+        let insertIndicator = null;
+        let insertTargetIndex = -1;
+
+        function initInsertIndicator() {
+            const wrap = document.querySelector('.itinerary-timeline-wrap');
+            if (!wrap) return;
+            // Ensure wrapper is positioned
+            wrap.style.position = 'relative';
+            // Create or reuse indicator
+            let ind = wrap.querySelector('.insert-indicator');
+            if (!ind) {
+                ind = document.createElement('div');
+                ind.className = 'insert-indicator';
+                ind.innerHTML = '<button class="insert-indicator-btn" title="区間を追加"><span class="material-icons-round">add</span></button>';
+                wrap.appendChild(ind);
+                ind.querySelector('.insert-indicator-btn').addEventListener('click', () => {
+                    if (insertTargetIndex >= 0) insertRowAt(insertTargetIndex);
+                });
+            }
+            insertIndicator = ind;
+
+            // Listen for mouse movement over the wrapper instead of timeline
+            // so hovering the floating indicator doesn't trigger mouseleave
+            wrap.removeEventListener('mousemove', onTimelineMouseMove);
+            wrap.addEventListener('mousemove', onTimelineMouseMove);
+            wrap.removeEventListener('mouseleave', onTimelineMouseLeave);
+            wrap.addEventListener('mouseleave', onTimelineMouseLeave);
+
+            // For touch devices: tap between stations to insert
+            wrap.removeEventListener('click', onTimelineClick);
+            wrap.addEventListener('click', onTimelineClick);
+        }
+
+        function onTimelineClick(e) {
+            // Ignore clicks on interactive elements
+            if (e.target.closest('input, button, select, .row-actions, .tt-selector, .tt-dropdown, .drag-handle, .insert-indicator-btn')) return;
+
+            const wrap = e.currentTarget;
+            const stations = Array.from(wrap.querySelectorAll('.tl-station'));
+            if (!stations.length) return;
+
+            const wrapRect = wrap.getBoundingClientRect();
+            const threshold = 24; // slightly larger hit area for touch
+
+            for (let i = 0; i < stations.length; i++) {
+                const rect = stations[i].getBoundingClientRect();
+                const bottomY = rect.bottom - wrapRect.top;
+                const topY = rect.top - wrapRect.top;
+                const mouseLocalY = e.clientY - wrapRect.top;
+
+                if (Math.abs(mouseLocalY - bottomY) < threshold) {
+                    insertRowAt(i + 1);
+                    return;
+                }
+                if (i === 0 && Math.abs(mouseLocalY - topY) < threshold) {
+                    insertRowAt(0);
+                    return;
+                }
+            }
+        }
+
+        function onTimelineMouseLeave() {
+            if (insertIndicator) insertIndicator.classList.remove('visible');
+        }
+
+        function onTimelineMouseMove(e) {
+            const wrap = e.currentTarget;
+            const stations = Array.from(wrap.querySelectorAll('.tl-station'));
+            if (!stations.length || !insertIndicator) return;
+
+            const wrapRect = wrap.getBoundingClientRect();
+            const threshold = 16; // Hit area for showing the indicator
+            let found = false;
+
+            for (let i = 0; i < stations.length; i++) {
+                const rect = stations[i].getBoundingClientRect();
+                const bottomY = rect.bottom - wrapRect.top;
+                const topY = rect.top - wrapRect.top;
+                const mouseLocalY = e.clientY - wrapRect.top;
+
+                // Check bottom of the current station block
+                if (Math.abs(mouseLocalY - bottomY) < threshold) {
+                    insertIndicator.style.top = bottomY + 'px';
+                    insertIndicator.classList.add('visible');
+                    insertTargetIndex = i + 1; // Insert AFTER this station
+                    found = true;
+                    break;
+                }
+
+                // Check top of the current station block (mainly for index 0)
+                if (i === 0 && Math.abs(mouseLocalY - topY) < threshold) {
+                    insertIndicator.style.top = topY + 'px';
+                    insertIndicator.classList.add('visible');
+                    insertTargetIndex = 0; // Insert BEFORE first station
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) {
+                insertIndicator.classList.remove('visible');
+            }
+        }
+
+        /* Sharing */
+        function shareTrip() {
+            try {
+                const data = JSON.stringify(trip);
+                const compressed = LZString.compressToEncodedURIComponent(data);
+                const url = new URL(window.location.href);
+                url.searchParams.set('trip', compressed);
+
+                document.getElementById('shareUrlInput').value = url.toString();
+                openModal('shareModal');
+            } catch (e) {
+                console.error('共有URLの作成に失敗しました', e);
+                alert('共有URLの作成に失敗しました。データが大きすぎる可能性があります。');
+            }
+        }
+
+        function copyShareUrl() {
+            const input = document.getElementById('shareUrlInput');
+            input.select();
+            input.setSelectionRange(0, 99999);
+            navigator.clipboard.writeText(input.value).then(() => {
+                const msg = document.getElementById('shareCopyMsg');
+                msg.style.visibility = 'visible';
+                setTimeout(() => msg.style.visibility = 'hidden', 2000);
+            });
+        }
+
+        /* FAB Menu */
+        function toggleFab() { document.getElementById('fabContainer').classList.toggle('open') }
+        function closeFab() { document.getElementById('fabContainer').classList.remove('open') }
+        document.addEventListener('click', e => { const fab = document.getElementById('fabContainer'); if (fab && !fab.contains(e.target)) closeFab() });
+
+        /* View Navigation */
+        function showHome() {
+            document.getElementById('editorView').classList.remove('active');
+            document.getElementById('homeView').classList.add('active');
+            document.getElementById('fabContainer').style.display = 'none';
+            document.getElementById('autosaveIndicator').style.display = 'none';
+            renderHomeTrips();
+        }
+
+        function showEditor(tripId = null) {
+            document.getElementById('homeView').classList.remove('active');
+            document.getElementById('editorView').classList.add('active');
+            document.getElementById('fabContainer').style.display = 'flex';
+            document.getElementById('autosaveIndicator').style.display = 'flex';
+
+            if (tripId) {
+                const ts = getSavedTrips();
+                const t = ts.find(x => x.id === tripId);
+                if (t) {
+                    ensurePlanB(t);
+                    trip = t;
+                }
+            }
+            render();
+        }
+
+        function createNewTrip() {
+            trip = createTrip();
+            showEditor();
+        }
+
+        function getFirstDate(t) {
+            const ds = t.days.map(d => d.date).filter(Boolean);
+            return ds.length > 0 ? ds[0] : null;
+        }
+
+        function renderHomeTrips() {
+            const ts = getSavedTrips();
+            const list = document.getElementById('homeTripList');
+            if (ts.length === 0) {
+                list.innerHTML = `<div class="no-trips-msg"><span class="material-icons-round" style="font-size:48px;opacity:0.5;margin-bottom:10px;display:block">mode_of_travel</span>過去の旅程はありません<br><small style="margin-top:8px;display:block">「新しい旅程を作る」から始めましょう</small></div>`;
+                return;
+            }
+
+            // 日付順ソート（第一日目が新しいものが上）
+            ts.sort((a, b) => {
+                const da = getFirstDate(a);
+                const db = getFirstDate(b);
+                if (da && db) return new Date(db).getTime() - new Date(da).getTime();
+                if (da) return -1;
+                if (db) return 1;
+                return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
+            });
+
+            list.innerHTML = ts.map(t => {
+                const title = t.title || '無題の旅程';
+                const range = getDateRange(t);
+                const days = t.days.length;
+                const dDate = new Date(t.updatedAt);
+                const updatedStr = `${dDate.getFullYear()}/${dDate.getMonth() + 1}/${dDate.getDate()} ${dDate.getHours()}:${String(dDate.getMinutes()).padStart(2, '0')}`;
+
+                return `
+                    <div class="home-trip-item" onclick="showEditor('${t.id}')">
+                        <div class="home-trip-header">
+                            <div class="home-trip-title">${esc(title)}</div>
+                            <div class="home-trip-actions" onclick="event.stopPropagation()">
+                                <button class="btn-icon" onclick="deleteTripHome('${t.id}')" title="削除"><span class="material-icons-round" style="color:var(--red);font-size:18px">delete</span></button>
+                            </div>
+                        </div>
+                        <div class="home-trip-meta">
+                            <span><span class="material-icons-round" style="font-size:14px">event</span>${range}</span>
+                            <span><span class="material-icons-round" style="font-size:14px">dark_mode</span>${days}日間</span>
+                            <span><span class="material-icons-round" style="font-size:14px">update</span>更新: ${updatedStr}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function deleteTripHome(id) {
+            if (!confirm('この旅程を削除しますか？')) return;
+            let ts = getSavedTrips();
+            ts = ts.filter(t => t.id !== id);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(ts));
+            renderHomeTrips();
+        }
+
+        // 初期化ロジックの変更
+        async function init() {
+            loadSettings();
+
+            // URL共有パラメータのチェック
+            const urlParams = new URLSearchParams(window.location.search);
+            const sharedTripData = urlParams.get('trip');
+            if (sharedTripData) {
+                try {
+                    const decoded = LZString.decompressFromEncodedURIComponent(sharedTripData);
+                    if (decoded) {
+                        const importedTrip = JSON.parse(decoded);
+                        ensurePlanB(importedTrip);
+                        trip = importedTrip;
+                        showEditor();
+                        // 読み込み後はURLを綺麗にする（任意。再読み込みでデータが消えないようにする場合は残しても良い）
+                        // window.history.replaceState({}, document.title, window.location.pathname);
+                        return;
+                    }
+                } catch (e) {
+                    console.error('共有データの展開に失敗しました', e);
+                    alert('共有リンクの読み込みに失敗しました。データが壊れている可能性があります。');
+                }
+            }
+
+            const ts = getSavedTrips();
+            if (ts.length > 0) {
+                showHome();
+            } else {
+                showHome(); // データなしでも最初はホーム画面
+            }
+        }
+        init();
+    </script>
+</body>
+
+</html>
