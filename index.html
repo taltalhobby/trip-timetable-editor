@@ -1911,6 +1911,8 @@
                         class="material-icons-round">file_upload</span>プロジェクトの取り込み</button>
                 <button class="fab-menu-item" onclick="shareTrip();closeFab()"><span
                         class="material-icons-round">share</span>旅程を共有する</button>
+                <button class="fab-menu-item" onclick="exportViewerHTML();closeFab()"><span
+                        class="material-icons-round">language</span>閲覧用ページを保存 (.html)</button>
                 <div class="fab-menu-divider"></div>
                 <button class="fab-menu-item" onclick="window.print();closeFab()"><span
                         class="material-icons-round">print</span>印刷</button>
@@ -2008,7 +2010,7 @@
         function createDay(d) { return { id: crypto.randomUUID(), date: d || '', label: '', rows: [createRow(), createRow(), createRow()], activePlan: 'A' } }
         function createTrip() { const t = new Date(), ds = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; return { id: crypto.randomUUID(), title: '', days: [createDay(ds)], activeDayIndex: 0, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() } }
 
-        let trip = createTrip(), autoSaveTimer = null, settings = { darkMode: false, autoSave: true };
+        let trip = window.VIEWER_MODE_DATA || createTrip(), autoSaveTimer = null, settings = { darkMode: false, autoSave: true };
 
         function loadSettings() { try { const s = JSON.parse(localStorage.getItem(SETTINGS_KEY)); if (s) settings = s } catch { } applySettings() }
         function applySettings() { document.documentElement.classList.toggle('dark', settings.darkMode); const d = document.getElementById('darkModeToggle'); if (d) d.checked = settings.darkMode; const a = document.getElementById('autoSaveToggle'); if (a) a.checked = settings.autoSave }
@@ -2021,7 +2023,123 @@
         function fmtDate(s) { if (!s) return ''; const d = new Date(s + 'T00:00:00'), w = ['日', '月', '火', '水', '木', '金', '土']; return `${d.getMonth() + 1}/${d.getDate()}(${w[d.getDay()]})` }
         function toast(m, t = 'info') { const c = document.getElementById('toastContainer'), icons = { success: 'check_circle', error: 'error', info: 'info' }, el = document.createElement('div'); el.className = `toast ${t}`; el.innerHTML = `<span class="material-icons-round">${icons[t]}</span>${esc(m)}`; c.appendChild(el); setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateX(50px)'; el.style.transition = '0.3s'; setTimeout(() => el.remove(), 300) }, 2200) }
 
-        function render() { renderTabs(); renderItinerary(); renderSummary(); document.getElementById('tripTitle').value = trip.title; document.getElementById('printTitle').textContent = trip.title || '旅程表'; scheduleAutoSave(); initInsertIndicator() }
+        function applyViewerMode() {
+            // 運賃・特急料金などの項目：空欄なら見出しごと消す
+            document.querySelectorAll('.transit-cost-row').forEach(row => {
+                const input = row.querySelector('.cost-input');
+                if (!input || !input.value || Number(input.value) === 0) {
+                    row.remove();
+                }
+            });
+
+            // その他の費用（スポット）：空欄なら枠ごと消す
+            document.querySelectorAll('.spot-cost-wrap').forEach(wrap => {
+                const input = wrap.querySelector('.cost-input');
+                if (!input || !input.value || Number(input.value) === 0) {
+                    wrap.remove();
+                }
+            });
+
+            // transit-details 自体が空になったら消す
+            document.querySelectorAll('.transit-details').forEach(el => {
+                if (el.children.length === 0) el.remove();
+            });
+
+            // 交通手段やメモ等、空欄の入力ボックスを消す
+            document.querySelectorAll('.memo-input, .transport-input').forEach(el => {
+                if (!el.value || el.value.trim() === '') el.remove();
+            });
+
+            // 時間の空欄対応（レイアウト崩れを防ぐため hidden に）
+            document.querySelectorAll('.time-input').forEach(el => {
+                if (!el.value || el.value.trim() === '') {
+                    const tr = el.closest('.time-row');
+                    if (tr) tr.style.visibility = 'hidden';
+                }
+            });
+
+            // 入力要素を純粋なテキスト要素(span)に置換
+            const inputs = document.querySelectorAll('.itinerary-panel input, .itinerary-panel select');
+            inputs.forEach(el => {
+                if (!el.parentNode) return;
+                let val = '';
+                if (el.tagName === 'SELECT') {
+                    val = el.options[el.selectedIndex]?.text || '';
+                    if (val === '-') val = '';
+                } else {
+                    val = el.value;
+                }
+
+                if (val !== '') {
+                    const span = document.createElement('span');
+                    // cssのスタイルに影響する cell-input 等のクラスを除外
+                    const classesToKeep = Array.from(el.classList).filter(c => c !== 'cell-input' && c !== 'category-select');
+                    span.className = 'static-text ' + classesToKeep.join(' ');
+                    span.textContent = val;
+                    // セレクトボックスのテキスト部分は目立たせる
+                    if (el.classList.contains('category-select')) {
+                        span.style.fontWeight = 'bold';
+                        span.style.marginRight = '8px';
+                    }
+                    el.parentNode.replaceChild(span, el);
+                } else {
+                    el.remove();
+                }
+            });
+
+            const titleIn = document.getElementById('tripTitle');
+            if (titleIn && titleIn.tagName === 'INPUT') {
+                const div = document.createElement('div');
+                div.id = 'tripTitle';
+                div.className = 'trip-title-input';
+                div.textContent = trip.title || '無題の旅行';
+                div.style.border = 'none';
+                div.style.background = 'transparent';
+                div.style.paddingLeft = '0';
+                div.style.fontWeight = 'bold';
+                titleIn.parentNode.replaceChild(div, titleIn);
+            }
+            const dateIn = document.querySelector('.day-date-input');
+            if (dateIn && dateIn.tagName === 'INPUT') {
+                const span = document.createElement('span');
+                span.className = 'day-date-input';
+                span.textContent = dateIn.value;
+                span.style.border = 'none';
+                span.style.background = 'transparent';
+                span.style.paddingLeft = '0';
+                span.style.fontWeight = 'bold';
+                dateIn.parentNode.replaceChild(span, dateIn);
+            }
+            document.querySelectorAll('.tl-station').forEach(el => { el.draggable = false; el.removeAttribute('ondragstart'); el.removeAttribute('ondragover'); el.removeAttribute('ondrop'); });
+            document.querySelectorAll('.tt-dropdown').forEach(el => el.remove());
+        }
+
+        function render() {
+            renderTabs();
+            renderItinerary();
+            renderSummary();
+
+            const titleEl = document.getElementById('tripTitle');
+            if (titleEl) {
+                if (titleEl.tagName === 'INPUT') {
+                    titleEl.value = trip.title;
+                } else {
+                    titleEl.textContent = trip.title || '無題の旅行';
+                }
+            }
+
+            const printTitleEl = document.getElementById('printTitle');
+            if (printTitleEl) {
+                printTitleEl.textContent = trip.title || '旅程表';
+            }
+
+            if (window.VIEWER_MODE_DATA) {
+                applyViewerMode();
+            } else {
+                scheduleAutoSave();
+                initInsertIndicator();
+            }
+        }
 
         function renderTabs() { const c = document.getElementById('dayTabs'); let h = ''; trip.days.forEach((d, i) => { const a = i === trip.activeDayIndex ? 'active' : '', l = d.label || fmtDate(d.date) || `Day ${i + 1}`; h += `<button class="day-tab ${a}" onclick="switchDay(${i})"><span>${l}</span><button class="tab-close" onclick="event.stopPropagation();removeDay(${i})" title="削除"><span class="material-icons-round">close</span></button></button>` }); h += `<button class="add-day-btn" onclick="addDay()" title="日程を追加"><span class="material-icons-round" style="font-size:17px">add</span></button>`; c.innerHTML = h }
 
@@ -2388,6 +2506,91 @@
             }
         }
 
+        /* Export Viewer */
+        function exportViewerHTML() {
+            if (!trip || !trip.days || trip.days.length === 0) {
+                alert('書き出すデータがありません。');
+                return;
+            }
+
+            const clone = document.documentElement.cloneNode(true);
+
+            const toast = clone.querySelector('#toastContainer');
+            if (toast) toast.innerHTML = '';
+
+            // ホーム画面(homeView)要素は不要なので閲覧用HTMLからは完全削除
+            const homeView = clone.querySelector('#homeView');
+            if (homeView) homeView.remove();
+
+            // エディタ画面を確実に表示させる
+            const editorView = clone.querySelector('#editorView');
+            if (editorView) {
+                editorView.classList.add('active');
+                editorView.style.display = 'block';
+            }
+
+            const scriptEl = document.createElement('script');
+            scriptEl.textContent = `window.VIEWER_MODE_DATA = ${JSON.stringify(trip)};`;
+            clone.querySelector('head').insertBefore(scriptEl, clone.querySelector('head').firstChild);
+
+            const styleEl = document.createElement('style');
+            styleEl.textContent = `
+                .viewer-mode .fab-container, 
+                .viewer-mode .row-actions, 
+                .viewer-mode .drag-handle, 
+                .viewer-mode .add-day-btn, 
+                .viewer-mode .plan-toggle, 
+                .viewer-mode .tab-close, 
+                .viewer-mode .header-actions,
+                .viewer-mode .insert-indicator-btn,
+                .viewer-mode .insert-indicator,
+                .viewer-mode .app-header .btn-icon { display: none !important; }
+                .viewer-mode .app-container { max-width: 1000px; margin: 0 auto; padding: 20px; display: block !important; }
+                .viewer-mode #homeView { display: none !important; }
+                .viewer-mode #editorView { display: block !important; opacity: 1 !important; visibility: visible !important; }
+                
+                /* 箱のデザインを完全に消してテキストのみにする */
+                .viewer-mode .static-text { display: inline-block; font-weight: 500; font-size: 1rem; color: var(--text-primary); border: none !important; background: transparent !important; box-shadow: none !important; padding: 0 !important; }
+                .viewer-mode .static-text.time-input { font-family: monospace; font-size: 0.95rem; }
+                .viewer-mode .static-text.memo-input { font-size: 0.85rem; color: var(--text-secondary); white-space: pre-wrap; margin-left: 26px; display: block; margin-top: 4px; }
+                .viewer-mode .static-text.transport-input { font-size: 0.95rem; margin-left: 4px; }
+                .viewer-mode .static-text.cost-input { font-size: 0.9rem; margin-left: 4px; }
+                .viewer-mode .static-text.place-input { flex: 1; font-size: 1.05rem; font-weight: 600; }
+                
+                /* 枠線の除去 */
+                .viewer-mode .cost-wrap { border: none !important; background: transparent !important; padding: 0 !important; }
+                .viewer-mode .transit-cost-row { background: transparent !important; border: none !important; padding: 2px 0 !important; border-radius: 0 !important; }
+                .viewer-mode .time-row { background: transparent !important; border: none !important; }
+                .viewer-mode .trip-title-input { border: none !important; background: transparent !important; pointer-events: none !important; box-shadow: none !important; padding-left: 0; }
+                .viewer-mode input[type="date"] { border: none; background: transparent; pointer-events: none; }
+                .viewer-mode .tt-selector button { pointer-events: none; background: transparent !important; border: none !important; }
+                .viewer-mode .row-action-btn, .viewer-mode .btn-icon { display: none !important; }
+            `;
+            // タブのタイトルを旅行タイトルに変更
+            const docTitle = clone.querySelector('title');
+            if (docTitle) {
+                docTitle.textContent = trip.title || '無題の旅程';
+            }
+
+            clone.querySelector('head').appendChild(styleEl);
+
+            let htmlStr = '<!DOCTYPE html>\n<html lang="ja" ' + (document.documentElement.classList.contains('dark') ? 'class="dark"' : '') + '>\n' + clone.innerHTML + '\n</html>';
+
+            const title = trip.title || '無題の旅程';
+            const blob = new Blob([htmlStr], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            const fileName = (title.replace(/[\\\\/:*?"<>|]/g, '_')) + '_閲覧用.html';
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            toast('閲覧用ページを書き出しました', 'success');
+        }
+
         /* Sharing */
         function shareTrip() {
             try {
@@ -2509,6 +2712,16 @@
 
         // 初期化ロジックの変更
         async function init() {
+            if (window.VIEWER_MODE_DATA) {
+                document.body.classList.add('viewer-mode');
+                const homeView = document.getElementById('homeView');
+                if (homeView) homeView.classList.remove('active');
+                const editorView = document.getElementById('editorView');
+                if (editorView) editorView.classList.add('active');
+                render();
+                return;
+            }
+
             loadSettings();
 
             // URL共有パラメータのチェック
